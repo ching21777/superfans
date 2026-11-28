@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict THfYNB2Zgyad8eWJhZRVyHFUNDlPtDlPibgGAFIRxaIR3evDdJdOKc7ZDjyEnbM
+\restrict rbuykQgdumW7si0GajyLARGdDGxaLVUFYExo7O6SCkqgoZLWItYHu2NdTNnknXY
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 17.12
@@ -20,23 +20,21 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: public; Type: SCHEMA; Schema: -; Owner: pg_database_owner
+-- Name: public; Type: SCHEMA; Schema: -; Owner: -
 --
 
 CREATE SCHEMA public;
 
 
-ALTER SCHEMA public OWNER TO pg_database_owner;
-
 --
--- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: pg_database_owner
+-- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
 --
 
 COMMENT ON SCHEMA public IS 'standard public schema';
 
 
 --
--- Name: expire_stale_games(integer); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: expire_stale_games(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.expire_stale_games(p_hours integer DEFAULT 24) RETURNS integer
@@ -82,10 +80,8 @@ end;
 $$;
 
 
-ALTER FUNCTION public.expire_stale_games(p_hours integer) OWNER TO postgres;
-
 --
--- Name: rls_auto_enable(); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: rls_auto_enable(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.rls_auto_enable() RETURNS event_trigger
@@ -119,10 +115,8 @@ END;
 $$;
 
 
-ALTER FUNCTION public.rls_auto_enable() OWNER TO postgres;
-
 --
--- Name: save_question_batch(uuid, jsonb, jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: save_question_batch(uuid, jsonb, jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.save_question_batch(p_game_id uuid, p_question jsonb, p_events jsonb) RETURNS jsonb
@@ -302,14 +296,12 @@ END;
 $$;
 
 
-ALTER FUNCTION public.save_question_batch(p_game_id uuid, p_question jsonb, p_events jsonb) OWNER TO postgres;
-
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- Name: game_events; Type: TABLE; Schema: public; Owner: postgres
+-- Name: game_events; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.game_events (
@@ -323,10 +315,8 @@ CREATE TABLE public.game_events (
 );
 
 
-ALTER TABLE public.game_events OWNER TO postgres;
-
 --
--- Name: game_records; Type: TABLE; Schema: public; Owner: postgres
+-- Name: game_records; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.game_records (
@@ -347,14 +337,38 @@ CREATE TABLE public.game_records (
     scoring_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     auth_user_id uuid,
+    device_type text,
+    browser text,
+    environment text,
+    CONSTRAINT game_records_device_type_check CHECK (((device_type IS NULL) OR (device_type = ANY (ARRAY['mobile'::text, 'tablet'::text, 'desktop'::text])))),
+    CONSTRAINT game_records_environment_check CHECK (((environment IS NULL) OR (environment = ANY (ARRAY['production'::text, 'test'::text, 'beta'::text])))),
     CONSTRAINT game_records_status_check CHECK ((status = ANY (ARRAY['started'::text, 'completed'::text, 'abandoned'::text, 'timed_out'::text])))
 );
 
 
-ALTER TABLE public.game_records OWNER TO postgres;
+--
+-- Name: COLUMN game_records.device_type; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.game_records.device_type IS 'Coarse device category: mobile, tablet, or desktop. NULL for older records.';
+
 
 --
--- Name: question_records; Type: TABLE; Schema: public; Owner: postgres
+-- Name: COLUMN game_records.browser; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.game_records.browser IS 'Browser family name only; no version or device model. NULL for older records.';
+
+
+--
+-- Name: COLUMN game_records.environment; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.game_records.environment IS 'Deployment environment: production, test, or beta. NULL for older records or legacy queued drafts.';
+
+
+--
+-- Name: question_records; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.question_records (
@@ -373,10 +387,8 @@ CREATE TABLE public.question_records (
 );
 
 
-ALTER TABLE public.question_records OWNER TO postgres;
-
 --
--- Name: game_events game_events_game_id_sequence_no_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_events game_events_game_id_sequence_no_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.game_events
@@ -384,7 +396,7 @@ ALTER TABLE ONLY public.game_events
 
 
 --
--- Name: game_events game_events_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_events game_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.game_events
@@ -392,7 +404,7 @@ ALTER TABLE ONLY public.game_events
 
 
 --
--- Name: game_records game_records_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_records game_records_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.game_records
@@ -400,7 +412,7 @@ ALTER TABLE ONLY public.game_records
 
 
 --
--- Name: game_records game_records_summary_check; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_records game_records_summary_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE public.game_records
@@ -408,7 +420,7 @@ ALTER TABLE public.game_records
 
 
 --
--- Name: question_records question_records_game_id_question_no_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: question_records question_records_game_id_question_no_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.question_records
@@ -416,7 +428,7 @@ ALTER TABLE ONLY public.question_records
 
 
 --
--- Name: question_records question_records_nonneg_check; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: question_records question_records_nonneg_check; Type: CHECK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE public.question_records
@@ -424,7 +436,7 @@ ALTER TABLE public.question_records
 
 
 --
--- Name: question_records question_records_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: question_records question_records_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.question_records
@@ -432,28 +444,28 @@ ALTER TABLE ONLY public.question_records
 
 
 --
--- Name: idx_game_events_question_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_game_events_question_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_game_events_question_id ON public.game_events USING btree (question_id);
 
 
 --
--- Name: idx_game_records_auth_user_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_game_records_auth_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_game_records_auth_user_id ON public.game_records USING btree (auth_user_id);
 
 
 --
--- Name: idx_game_records_stale; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_game_records_stale; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_game_records_stale ON public.game_records USING btree (started_at) WHERE (status = 'started'::text);
 
 
 --
--- Name: game_events game_events_game_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_events game_events_game_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.game_events
@@ -461,7 +473,7 @@ ALTER TABLE ONLY public.game_events
 
 
 --
--- Name: game_events game_events_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_events game_events_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.game_events
@@ -469,7 +481,7 @@ ALTER TABLE ONLY public.game_events
 
 
 --
--- Name: game_records game_records_auth_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: game_records game_records_auth_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.game_records
@@ -477,7 +489,7 @@ ALTER TABLE ONLY public.game_records
 
 
 --
--- Name: question_records question_records_game_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: question_records question_records_game_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.question_records
@@ -485,141 +497,26 @@ ALTER TABLE ONLY public.question_records
 
 
 --
--- Name: game_events; Type: ROW SECURITY; Schema: public; Owner: postgres
+-- Name: game_events; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.game_events ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: game_records; Type: ROW SECURITY; Schema: public; Owner: postgres
+-- Name: game_records; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.game_records ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: question_records; Type: ROW SECURITY; Schema: public; Owner: postgres
+-- Name: question_records; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.question_records ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: SCHEMA public; Type: ACL; Schema: -; Owner: pg_database_owner
---
-
-GRANT USAGE ON SCHEMA public TO postgres;
-GRANT USAGE ON SCHEMA public TO anon;
-GRANT USAGE ON SCHEMA public TO authenticated;
-GRANT USAGE ON SCHEMA public TO service_role;
-
-
---
--- Name: FUNCTION expire_stale_games(p_hours integer); Type: ACL; Schema: public; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION public.expire_stale_games(p_hours integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.expire_stale_games(p_hours integer) TO service_role;
-
-
---
--- Name: FUNCTION rls_auto_enable(); Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON FUNCTION public.rls_auto_enable() TO anon;
-GRANT ALL ON FUNCTION public.rls_auto_enable() TO authenticated;
-GRANT ALL ON FUNCTION public.rls_auto_enable() TO service_role;
-
-
---
--- Name: FUNCTION save_question_batch(p_game_id uuid, p_question jsonb, p_events jsonb); Type: ACL; Schema: public; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION public.save_question_batch(p_game_id uuid, p_question jsonb, p_events jsonb) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.save_question_batch(p_game_id uuid, p_question jsonb, p_events jsonb) TO service_role;
-
-
---
--- Name: TABLE game_events; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.game_events TO service_role;
-
-
---
--- Name: TABLE game_records; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.game_records TO service_role;
-
-
---
--- Name: TABLE question_records; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT ALL ON TABLE public.question_records TO service_role;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: postgres
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: public; Owner: supabase_admin
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON SEQUENCES TO anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON SEQUENCES TO authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR FUNCTIONS; Type: DEFAULT ACL; Schema: public; Owner: postgres
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO service_role;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR FUNCTIONS; Type: DEFAULT ACL; Schema: public; Owner: supabase_admin
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON FUNCTIONS TO authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON FUNCTIONS TO service_role;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: postgres
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO postgres;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO service_role;
-
-
---
--- Name: DEFAULT PRIVILEGES FOR TABLES; Type: DEFAULT ACL; Schema: public; Owner: supabase_admin
---
-
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON TABLES TO postgres;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON TABLES TO anon;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON TABLES TO authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON TABLES TO service_role;
-
-
---
 -- PostgreSQL database dump complete
 --
 
-\unrestrict THfYNB2Zgyad8eWJhZRVyHFUNDlPtDlPibgGAFIRxaIR3evDdJdOKc7ZDjyEnbM
+\unrestrict rbuykQgdumW7si0GajyLARGdDGxaLVUFYExo7O6SCkqgoZLWItYHu2NdTNnknXY
+
